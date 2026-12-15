@@ -53,6 +53,11 @@ END
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
 IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
+IDI_TRAY_ONTRACK        ICON                    "resources\\tray_ontrack.ico"
+IDI_TRAY_RUNNING        ICON                    "resources\\tray_running.ico"
+IDI_TRAY_ATRISK         ICON                    "resources\\tray_atrisk.ico"
+IDI_TRAY_DONE           ICON                    "resources\\tray_done.ico"
+IDI_TRAY_REST           ICON                    "resources\\tray_rest.ico"
 
 
 /////////////////////////////////////////////////////////////////////////////

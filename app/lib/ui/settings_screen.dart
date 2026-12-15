@@ -6,6 +6,7 @@ import '../app_controller.dart';
 import '../util/format.dart';
 import 'common.dart';
 import 'import_screen.dart';
+import 'notification_settings.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -133,6 +134,8 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        NotificationSettingsPanel(controller: c),
         const SizedBox(height: 12),
         Panel(
           title: 'Tasks JSON',

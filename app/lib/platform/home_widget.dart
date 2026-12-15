@@ -6,10 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:grind_core/grind_core.dart';
 
 import '../app_controller.dart';
+import '../notify/plan.dart';
 
-/// Hour of the day (local clock) after which an unfinished day shows
-/// "at risk", like the 22:00 danger notification in the spec.
-const dangerHour = 22;
+/// Default time (minutes after midnight) after which an unfinished day shows
+/// "at risk": the danger notification time from the settings, 22:00.
+const defaultDangerAt = 22 * 60;
 
 /// The words the phone widget shows (spec section 6).
 const statusOnTrack = 'on track';
@@ -19,16 +20,16 @@ const statusRest = 'rest day';
 const statusDayOff = 'day off';
 
 /// The status word for today at [now].
-String statusFor(DayRecord today, DateTime now) {
+String statusFor(
+  DayRecord today,
+  DateTime now, {
+  int dangerAt = defaultDangerAt,
+  int rolloverHour = 4,
+}) {
   if (today.state == DayState.rest) return statusRest;
   if (today.state == DayState.bought) return statusDayOff;
   if (today.reached) return statusDone;
-  final danger = DateTime(
-    today.day.year,
-    today.day.month,
-    today.day.day,
-    dangerHour,
-  );
+  final danger = timeOnDay(today.day, dangerAt, rolloverHour);
   final timeLeft = today.end.difference(now).inMinutes;
   if (!now.isBefore(danger) || today.remainingMinutes > timeLeft) {
     return statusAtRisk;
@@ -58,6 +59,7 @@ Map<String, Object?> widgetData({
   required DateTime now,
   required bool running,
   required String? nextTaskTitle,
+  int dangerAt = defaultDangerAt,
 }) {
   final today = ledger.todayRecord!;
   final tomorrow = ledger.today.next;
@@ -78,11 +80,10 @@ Map<String, Object?> widgetData({
     'running': running,
     'baseStatus': base,
     'dayEnd': today.end.millisecondsSinceEpoch,
-    'dangerAt': DateTime(
-      today.day.year,
-      today.day.month,
-      today.day.day,
-      dangerHour,
+    'dangerAt': timeOnDay(
+      today.day,
+      dangerAt,
+      ledger.settings.settingsFor(today.day).rolloverHour,
     ).millisecondsSinceEpoch,
     'streak': ledger.currentStreak,
     'streakCountsToday': today.state == DayState.inProgress && !today.reached,
@@ -98,11 +99,10 @@ Map<String, Object?> widgetData({
         : tomorrowBought
         ? statusDayOff
         : null,
-    'nextDangerAt': DateTime(
-      tomorrow.year,
-      tomorrow.month,
-      tomorrow.day,
-      dangerHour,
+    'nextDangerAt': timeOnDay(
+      tomorrow,
+      dangerAt,
+      tomorrowSettings.rolloverHour,
     ).millisecondsSinceEpoch,
     'nextDayEnd': DayClock(ledger.settings)
         .endOf(tomorrow)
@@ -152,6 +152,7 @@ class HomeWidgetBridge {
       now: now,
       running: controller.running,
       nextTaskTitle: controller.nextUp?.title,
+      dangerAt: controller.data.appSettings.dangerAt,
     );
     // While the timer runs the widget counts on its own, so a new push is
     // only needed when something other than the minutes changes.

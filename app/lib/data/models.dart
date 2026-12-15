@@ -221,12 +221,53 @@ class IdlePrompt {
 /// Settings that don't change any numbers.
 class AppSettings {
   int idleTimeoutMinutes;
-  AppSettings({this.idleTimeoutMinutes = 10});
 
-  Map<String, dynamic> toJson() => {'idleTimeoutMinutes': idleTimeoutMinutes};
-  factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
-    idleTimeoutMinutes: (j['idleTimeoutMinutes'] as num?)?.toInt() ?? 10,
-  );
+  /// Notifications (spec section 5). Times are minutes after midnight, local.
+  bool notificationsOn;
+  int startNudgeAt;
+  List<int> progressChecksAt;
+  int dangerAt;
+  int debtMorningAt;
+  int quietStart;
+  int quietEnd;
+
+  AppSettings({
+    this.idleTimeoutMinutes = 10,
+    this.notificationsOn = true,
+    this.startNudgeAt = 10 * 60,
+    List<int>? progressChecksAt,
+    this.dangerAt = 22 * 60,
+    this.debtMorningAt = 8 * 60,
+    this.quietStart = 0,
+    this.quietEnd = 8 * 60,
+  }) : progressChecksAt = progressChecksAt ?? [16 * 60, 20 * 60];
+
+  Map<String, dynamic> toJson() => {
+    'idleTimeoutMinutes': idleTimeoutMinutes,
+    'notificationsOn': notificationsOn,
+    'startNudgeAt': startNudgeAt,
+    'progressChecksAt': progressChecksAt,
+    'dangerAt': dangerAt,
+    'debtMorningAt': debtMorningAt,
+    'quietStart': quietStart,
+    'quietEnd': quietEnd,
+  };
+
+  factory AppSettings.fromJson(Map<String, dynamic> j) {
+    int? i(String k) => (j[k] as num?)?.toInt();
+    return AppSettings(
+      idleTimeoutMinutes: i('idleTimeoutMinutes') ?? 10,
+      notificationsOn: j['notificationsOn'] as bool? ?? true,
+      startNudgeAt: i('startNudgeAt') ?? 10 * 60,
+      progressChecksAt: (j['progressChecksAt'] as List?)
+          ?.map((e) => (e as num).toInt())
+          .toList(),
+      dangerAt: i('dangerAt') ?? 22 * 60,
+      debtMorningAt: i('debtMorningAt') ?? 8 * 60,
+      quietStart: i('quietStart') ?? 0,
+      quietEnd: i('quietEnd') ?? 8 * 60,
+    );
+  }
 }
 
 /// Everything the app stores. Mirrors the Firestore collections in spec

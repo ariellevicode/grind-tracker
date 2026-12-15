@@ -91,3 +91,27 @@ the following. Items marked **[ask]** change results and are open questions.
 31. Two widgets: small (2 x 2) and wide (4 x 2) with the 7 squares and the
     next task. Tapping either opens the app on the Today screen, where the
     timer is.
+
+## Phase 4 choices (notifications, tray)
+
+32. Notification times, quiet hours and the on/off switch are synced, so both
+    devices follow the same settings. The debt reminder defaults to 08:00.
+33. Each device plans today's and tomorrow's notifications from the data and
+    plans again on every change, so a goal reached on the other device
+    cancels them once this device has synced. Tomorrow's are a best guess
+    until the app runs that day.
+34. Progress checks are skipped once the goal would already be reached at
+    that time. While the timer runs, the plan assumes it keeps running.
+35. A streak milestone (7, 14, 30, 50, 100) is celebrated once, on the
+    device running the timer, or on this one when no timer runs.
+36. The phone shows an ongoing "Timer running" notification with a clock
+    and a Pause button while its own timer runs, and asks "Still working?"
+    after 3, 6, 9 and 12 hours without a break. The laptop keeps its idle
+    check instead.
+37. Tray: one click starts or pauses the timer, a double click opens the
+    window, and the right-click menu has Open, Start/Pause and Quit. Closing
+    the window keeps the app in the tray; Quit in the menu ends it. The
+    icon is amber (with a dot while running), red when at risk, green when
+    done and grey on rest days and days off.
+38. "Start with Windows" is a per-laptop switch in Settings. It starts the
+    app in the tray, without opening the window.

@@ -385,6 +385,12 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
+  /// Changes the notification and other app settings (synced).
+  Future<void> updateAppSettings(void Function(AppSettings s) change) async {
+    change(data.appSettings);
+    await _commit();
+  }
+
   Future<void> setIdleTimeout(int minutes) async {
     data.appSettings.idleTimeoutMinutes = minutes;
     await _commit();

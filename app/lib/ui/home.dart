@@ -1,7 +1,13 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
+
+import '../notify/local_notifications.dart';
+import '../notify/notifier.dart';
 import '../platform/home_widget.dart';
+import '../platform/tray.dart';
 import '../util/format.dart';
 import 'common.dart';
 import 'settings_screen.dart';
@@ -52,21 +58,58 @@ class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
   bool _promptOpen = false;
   HomeWidgetBridge? _widget;
+  TrayBridge? _tray;
+  Notifier? _notifier;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final c = AppScope.of(context);
     if (_widget?.controller != c) {
-      _widget?.stop();
+      _stopPlatform();
       _widget = HomeWidgetBridge(c, onOpenTimer: _openTimer)..start();
+      _tray = TrayBridge(c, onToggle: () => _toggle(c))..start();
+      if (Platform.isAndroid || Platform.isWindows) {
+        final local = LocalNotifications();
+        local
+            .init((action) => _onNotification(c, action))
+            .then((launch) {
+              if (launch != null) _onNotification(c, launch.actionId);
+            })
+            .catchError((_) {});
+        _notifier = Notifier(c, local, timerNotifications: Platform.isAndroid)
+          ..start();
+      }
     }
+  }
+
+  void _stopPlatform() {
+    _widget?.stop();
+    _tray?.stop();
+    _notifier?.stop();
   }
 
   @override
   void dispose() {
-    _widget?.stop();
+    _stopPlatform();
     super.dispose();
+  }
+
+  /// Tray click: start or pause the timer.
+  Future<void> _toggle(AppController c) async {
+    if (c.running) {
+      await c.pause();
+    } else {
+      await c.start();
+    }
+  }
+
+  void _onNotification(AppController c, String? action) {
+    if (action == 'pause') {
+      c.pause();
+    } else if (action != 'keep') {
+      _openTimer();
+    }
   }
 
   /// The home-screen widget was tapped: show the timer.
