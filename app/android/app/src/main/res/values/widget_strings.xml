@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_small_description">Today\'s progress, streak and balance</string>
+    <string name="widget_medium_description">Today\'s progress, the last 7 days and the next task</string>
+    <string name="widget_open_app">open the app</string>
+    <string name="widget_streak">streak</string>
+    <string name="widget_ring">Today\'s progress</string>
+    <string name="widget_days">The last 7 days</string>
+</resources>

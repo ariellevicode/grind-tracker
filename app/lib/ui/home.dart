@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
+import '../platform/home_widget.dart';
 import '../util/format.dart';
 import 'common.dart';
 import 'settings_screen.dart';
@@ -50,6 +51,30 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
   bool _promptOpen = false;
+  HomeWidgetBridge? _widget;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final c = AppScope.of(context);
+    if (_widget?.controller != c) {
+      _widget?.stop();
+      _widget = HomeWidgetBridge(c, onOpenTimer: _openTimer)..start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _widget?.stop();
+    super.dispose();
+  }
+
+  /// The home-screen widget was tapped: show the timer.
+  void _openTimer() {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    setState(() => _tab = 0);
+  }
 
   @override
   Widget build(BuildContext context) {

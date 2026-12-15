@@ -70,3 +70,24 @@ the following. Items marked **[ask]** change results and are open questions.
     section 10. Nothing reads them back; the app always rebuilds from the raw
     data.
 
+
+## Phase 4 choices (phone widget)
+
+27. The widget is built without the `home_widget` package: a small channel in
+    `MainActivity` and a native widget do the same job with no extra
+    dependency.
+28. "at risk" means the goal isn't reached yet and either it is 22:00 or
+    later (the spec's danger time), or the work left no longer fits before
+    the day ends. Otherwise it's "on track". On a rest day or a bought day
+    the word is "rest day" or "day off", and the ring has no goal.
+29. The 7 squares: productive is green, saved and covered are amber, missed
+    is red, rest and bought days are blue. Today is an outline until the
+    goal is reached; a day still waiting on debt or a cover choice is an
+    amber outline.
+30. The widget redraws every 30 minutes and whenever the app pushes. While
+    the timer runs it adds the minutes itself, and after the day ends it
+    moves to the next day's goal. Debt from the day that just ended shows
+    once the app opens again.
+31. Two widgets: small (2 x 2) and wide (4 x 2) with the 7 squares and the
+    next task. Tapping either opens the app on the Today screen, where the
+    timer is.

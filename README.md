@@ -4,7 +4,10 @@
   unit tests. No UI, no Firebase. See `grind_core/ASSUMPTIONS.md`.
 - `app/`: the Flutter app for the Windows laptop and the Android phone:
   timer, tasks, JSON import and export (phase 2), and Firebase sign-in and
-  sync (phase 3). See `app/README.md`.
+  sync (phase 3), and the phone home-screen widget (phase 4). See
+  `app/README.md`.
+- `TASKS_JSON_GUIDE.md`: how to write tasks as JSON for the app's import,
+  written for an assistant to follow.
 - `firestore.rules`: the Firestore security rules; `FIREBASE_SETUP.md` says
   how to create the Firebase project.
 
