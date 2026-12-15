@@ -42,6 +42,8 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -55,6 +57,18 @@ jobs:
           channel: stable
           flutter-version: 3.50.3
           cache: true
+
+      # Signs with the fixed key when the repo has the two secrets; without
+      # them the build uses a throwaway key.
+      - name: Set up the signing key
+        if: env.HAS_KEY == 'true'
+        working-directory: app/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE" | base64 --decode > upload.jks
+          printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=grind\nkeyPassword=%s\n' "$KEY_PASSWORD" "$KEY_PASSWORD" > key.properties
 
       - name: Build the Android app
         working-directory: app
