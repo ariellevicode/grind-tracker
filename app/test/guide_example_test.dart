@@ -26,7 +26,10 @@ void main() {
     return d;
   }
 
-  final md = File('../TASKS_JSON_GUIDE.md').readAsStringSync();
+  // Windows checkouts may have CRLF line endings.
+  final md = File('../TASKS_JSON_GUIDE.md')
+      .readAsStringSync()
+      .replaceAll('\r\n', '\n');
   final blocks = RegExp(r'```json\n([\s\S]*?)```')
       .allMatches(md)
       .map((m) => m.group(1)!)
