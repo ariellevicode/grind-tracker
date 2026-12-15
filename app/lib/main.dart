@@ -13,6 +13,7 @@ import 'ui/home.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  platformHooks = true;
   final dir = await getApplicationSupportDirectory();
   final device = Platform.isWindows
       ? 'laptop'

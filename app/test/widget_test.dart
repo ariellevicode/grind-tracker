@@ -130,6 +130,8 @@ void main() {
     await pumpApp(tester, c);
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('open-import')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('open-import')));
     await tester.pumpAndSettle();
 

@@ -8,7 +8,8 @@ plugins {
 
 android {
     namespace = "com.grindtracker.grind_tracker"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs API 37 to compile against.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

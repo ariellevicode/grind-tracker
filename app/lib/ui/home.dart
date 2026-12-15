@@ -29,6 +29,10 @@ ThemeData appTheme() {
   return ThemeData(colorScheme: scheme, visualDensity: VisualDensity.compact);
 }
 
+/// Turns on the tray icon, the phone widget and notifications. main() sets
+/// it; tests leave it off so they don't talk to the operating system.
+bool platformHooks = false;
+
 class GrindApp extends StatelessWidget {
   final AppController controller;
   const GrindApp({super.key, required this.controller});
@@ -65,7 +69,7 @@ class _HomeShellState extends State<HomeShell> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final c = AppScope.of(context);
-    if (_widget?.controller != c) {
+    if (platformHooks && _widget?.controller != c) {
       _stopPlatform();
       _widget = HomeWidgetBridge(c, onOpenTimer: _openTimer)..start();
       _tray = TrayBridge(c, onToggle: () => _toggle(c))..start();
