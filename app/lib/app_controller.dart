@@ -9,6 +9,13 @@ import 'data/models.dart';
 import 'data/store.dart';
 import 'platform/idle.dart';
 
+/// Who is signed in, and how to sign out.
+class Account {
+  final String email;
+  final Future<void> Function() signOut;
+  const Account({required this.email, required this.signOut});
+}
+
 /// Holds the data, runs the timer and the idle check, and rebuilds the
 /// ledger from the raw data whenever something changes.
 class AppController extends ChangeNotifier {
@@ -17,9 +24,13 @@ class AppController extends ChangeNotifier {
   final DateTime Function() clock;
   final String device;
 
+  /// The signed-in account, when the data syncs; null on a local-only setup.
+  final Account? account;
+
   late TrackerData data;
   late Ledger ledger;
   Timer? _ticker;
+  StreamSubscription<TrackerData>? _remoteSub;
   int _ids = 0;
 
   AppController({
@@ -27,6 +38,7 @@ class AppController extends ChangeNotifier {
     this.idle = const NoIdleSource(),
     DateTime Function()? clock,
     this.device = 'laptop',
+    this.account,
   }) : clock = clock ?? DateTime.now;
 
   /// Loads the data, or starts fresh with today as the first day of use.
@@ -39,8 +51,20 @@ class AppController extends ChangeNotifier {
       data = TrackerData(firstDay: today);
       await store.save(data);
     }
+    _remoteSub = store.remoteChanges.listen(_onRemote);
     _rebuild();
   }
+
+  /// Another device changed something. The idle prompt belongs to this
+  /// device only, so it is kept.
+  void _onRemote(TrackerData fresh) {
+    fresh.idlePrompt = data.idlePrompt;
+    data = fresh;
+    _rebuild();
+  }
+
+  /// Last sync problem, if any.
+  String? get syncError => store.syncError;
 
   /// Ticks once a second for the timer display and the idle check.
   void startTicking() {
@@ -50,6 +74,8 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _ticker?.cancel();
+    _remoteSub?.cancel();
+    store.close();
     super.dispose();
   }
 
@@ -70,7 +96,7 @@ class AppController extends ChangeNotifier {
             id: 'live',
             start: data.timer!.segmentStart!,
             taskId: data.timer!.taskId,
-            device: device,
+            device: data.timer!.device,
           ),
       ],
       purchases: data.purchases,
@@ -81,11 +107,11 @@ class AppController extends ChangeNotifier {
 
   Future<void> _commit() async {
     _rebuild();
-    await store.save(data);
+    await store.save(data, ledger: ledger);
   }
 
   String _newId(String prefix) =>
-      '$prefix-${clock().microsecondsSinceEpoch.toRadixString(36)}-${_ids++}';
+      '$prefix-$device-${clock().microsecondsSinceEpoch.toRadixString(36)}-${_ids++}';
 
   // -------------------------------------------------------------------- timer
 
@@ -95,6 +121,9 @@ class AppController extends ChangeNotifier {
   /// The task the timer is on, or will start on.
   String? get selectedTaskId => data.timer?.taskId ?? _selectedTaskId;
   bool get running => data.timer?.running ?? false;
+
+  /// The timer runs (or is paused) on another device.
+  bool get timerElsewhere => data.timer != null && data.timer!.device != device;
 
   /// Time in the current run (all its segments).
   Duration get runElapsed {
@@ -107,10 +136,15 @@ class AppController extends ChangeNotifier {
     return Duration(seconds: s);
   }
 
-  Future<void> start({String? taskId}) async {
-    if (data.idlePrompt != null) return; // answer the prompt first
+  /// Starts or resumes the timer here. When it is running on another device,
+  /// nothing happens and that device's name is returned, so the app can ask
+  /// whether to move it ([moveTimerHere]).
+  Future<String?> start({String? taskId}) async {
+    if (data.idlePrompt != null) return null; // answer the prompt first
     final now = clock();
     final t = data.timer;
+    if (t != null && t.running && t.device != device) return t.device;
+    if (t != null) t.device = device; // a paused timer is taken over
     if (t == null) {
       data.timer = TimerState(
         runStartedAt: now,
@@ -122,8 +156,20 @@ class AppController extends ChangeNotifier {
       t.segmentStart = now;
       if (taskId != null) t.taskId = taskId;
     } else {
-      return;
+      return null;
     }
+    await _commit();
+    return null;
+  }
+
+  /// Ends the other device's running segment now and carries on here.
+  Future<void> moveTimerHere() async {
+    final t = data.timer;
+    if (t == null) return;
+    final now = clock();
+    if (t.running) _closeSegment(now);
+    t.device = device;
+    t.segmentStart = now;
     await _commit();
   }
 
@@ -136,7 +182,7 @@ class AppController extends ChangeNotifier {
           id: _newId('s'),
           start: start,
           end: end,
-          device: device,
+          device: t.device,
           taskId: t.taskId,
           idleKept: idleKept,
         ),
@@ -193,7 +239,10 @@ class AppController extends ChangeNotifier {
     final now = clock();
     final limit = Duration(minutes: data.appSettings.idleTimeoutMinutes);
     final prompt = data.idlePrompt;
-    if (prompt == null && running && idleFor >= limit) {
+    if (prompt == null &&
+        running &&
+        data.timer!.device == device &&
+        idleFor >= limit) {
       // Pause at the last input; the idle minutes are not counted.
       final t = data.timer!;
       var idleStart = now.subtract(idleFor);
@@ -216,11 +265,24 @@ class AppController extends ChangeNotifier {
     final p = data.idlePrompt;
     if (p == null) return;
     final back = p.returnedAt ?? clock();
-    if (keep && data.timer != null) {
-      data.timer!.segmentStart = p.idleStart;
-      data.timer!.taskId = p.taskId;
-      _closeSegment(back, idleKept: true);
-      data.timer!.segmentStart = back;
+    final t = data.timer;
+    if (keep && back.difference(p.idleStart).inSeconds >= 1) {
+      data.sessions.add(
+        Session(
+          id: _newId('s'),
+          start: p.idleStart,
+          end: back,
+          device: device,
+          taskId: p.taskId,
+          idleKept: true,
+        ),
+      );
+      // Carry on from when you came back, unless the timer was stopped or
+      // moved to another device in the meantime.
+      if (t != null && t.device == device && !t.running) {
+        t.accumulatedSeconds += back.difference(p.idleStart).inSeconds;
+        t.segmentStart = back;
+      }
     }
     data.idlePrompt = null;
     await _commit();
@@ -268,7 +330,7 @@ class AppController extends ChangeNotifier {
                   id: 'live',
                   start: data.timer!.segmentStart!,
                   taskId: data.timer!.taskId,
-                  device: device,
+                  device: data.timer!.device,
                 ),
             ]
             .where(

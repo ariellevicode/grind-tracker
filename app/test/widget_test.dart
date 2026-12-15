@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grind_core/grind_core.dart';
+import 'package:grind_tracker/data/models.dart';
 import 'package:grind_tracker/ui/home.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -186,4 +187,43 @@ void main() {
       expect(c.todaySettings.restDaysEnabled, isFalse);
     },
   );
+
+  testWidgets('Phone size: bottom bar, and all three screens fit', (
+    tester,
+  ) async {
+    final clock = FakeClock(at(mon, 12));
+    final c = await makeController(clock);
+    final m = await c.addMilestone('A milestone with a fairly long name');
+    final done = c.newTask(m.id)
+      ..title = 'A finished task with a long title that wraps'
+      ..doneWhen = 'Something long enough to be cut off at the end of the line'
+      ..estimateHours = 4
+      ..plannedDate = mon
+      ..status = TaskStatus.done
+      ..doneAt = at(mon, 11);
+    await c.saveTask(done);
+    final t = c.newTask(m.id)
+      ..title = 'לכתוב את בקר ה-PID'
+      ..estimateHours = 5;
+    await c.saveTask(t);
+    await c.addManual(at(mon, 7), at(mon, 8), taskId: t.id);
+    await c.start(taskId: t.id);
+
+    tester.view.physicalSize = const Size(412, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(GrindApp(controller: c));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('bottom-nav')), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.text('manual'), findsOneWidget);
+
+    await tester.tap(find.text('Tasks'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('add-task')), findsOneWidget);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('DAY AND GOAL'), findsOneWidget);
+  });
 }

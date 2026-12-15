@@ -14,42 +14,58 @@ class TodayScreen extends StatelessWidget {
     final c = AppScope.of(context);
     final l = c.ledger;
     final today = l.todayRecord!;
+    final narrow = MediaQuery.sizeOf(context).width < 640;
+    const gap = SizedBox(width: 12, height: 12);
+    final timer = _TimerPanel(controller: c);
+    final progress = _ProgressPanel(record: today, ledger: l);
+    final streak = _StreakPanel(ledger: l);
+    final balance = _BalancePanel(controller: c);
+    final debt = l.debt == null ? null : _DebtPanel(debt: l.debt!, ledger: l);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(narrow ? 10 : 16),
       children: [
         if (l.awaitingChoice != null) ...[
           _CoverChoiceBanner(day: l.awaitingChoice!),
-          const SizedBox(height: 12),
+          gap,
         ],
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(flex: 3, child: _TimerPanel(controller: c)),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: _ProgressPanel(record: today, ledger: l),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _StreakPanel(ledger: l)),
-            const SizedBox(width: 12),
-            Expanded(child: _BalancePanel(controller: c)),
-            if (l.debt != null) ...[
-              const SizedBox(width: 12),
-              Expanded(
-                child: _DebtPanel(debt: l.debt!, ledger: l),
-              ),
+        if (narrow) ...[
+          // One column on a phone, the timer first.
+          timer,
+          gap,
+          progress,
+          gap,
+          if (debt != null) ...[debt, gap],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: streak),
+              gap,
+              Expanded(child: balance),
             ],
-          ],
-        ),
-        const SizedBox(height: 12),
+          ),
+        ] else ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 3, child: timer),
+              gap,
+              Expanded(flex: 2, child: progress),
+            ],
+          ),
+          gap,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: streak),
+              gap,
+              Expanded(child: balance),
+              if (debt != null) ...[gap, Expanded(child: debt)],
+            ],
+          ),
+        ],
+        gap,
         _NextTaskPanel(task: c.nextUp, controller: c),
-        const SizedBox(height: 12),
+        gap,
         _SessionsPanel(controller: c, day: l.today),
       ],
     );
@@ -85,10 +101,10 @@ class _TimerPanel extends StatelessWidget {
             c.timer == null
                 ? 'Stopped'
                 : c.running
-                ? 'Running since ${hhmm(c.timer!.segmentStart!)}'
+                ? 'Running${where(c)} since ${hhmm(c.timer!.segmentStart!)}'
                 : c.idlePrompt != null
                 ? 'Paused: no input for ${c.data.appSettings.idleTimeoutMinutes} min'
-                : 'Paused',
+                : 'Paused${where(c)}',
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
@@ -99,7 +115,9 @@ class _TimerPanel extends StatelessWidget {
               if (!c.running)
                 FilledButton.icon(
                   key: const Key('start'),
-                  onPressed: c.idlePrompt != null ? null : () => c.start(),
+                  onPressed: c.idlePrompt != null
+                      ? null
+                      : () => startHere(context, c),
                   icon: const Icon(Icons.play_arrow),
                   label: Text(c.timer == null ? 'Start' : 'Resume'),
                 )
@@ -124,6 +142,24 @@ class _TimerPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// " on the laptop", when the timer belongs to another device.
+String where(AppController c) =>
+    c.timerElsewhere ? ' on the ${c.timer!.device}' : '';
+
+/// Starts the timer, asking first when it is running on another device.
+Future<void> startHere(BuildContext context, AppController c) async {
+  final other = await c.start();
+  if (other == null || !context.mounted) return;
+  final move = await confirm(
+    context,
+    'Move the timer here?',
+    'The timer is running on the $other. Moving it ends that part now, '
+        'and the timer carries on here.',
+    yes: 'Move here',
+  );
+  if (move) await c.moveTimerHere();
 }
 
 class _TaskPicker extends StatelessWidget {
@@ -255,24 +291,32 @@ class _StreakPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Panel(
     title: 'Streak',
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    // Wraps "best" onto its own line when the panel is narrow.
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      spacing: 8,
       children: [
-        Text(
-          '${ledger.currentStreak}',
-          key: const Key('streak'),
-          style: numStyle(
-            context,
-            size: 40,
-            color: Theme.of(context).colorScheme.primary,
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              '${ledger.currentStreak}',
+              key: const Key('streak'),
+              style: numStyle(
+                context,
+                size: 40,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(ledger.currentStreak == 1 ? 'day' : 'days'),
+            ),
+          ],
         ),
-        const SizedBox(width: 8),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(ledger.currentStreak == 1 ? 'day' : 'days'),
-        ),
-        const Spacer(),
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text('best ${ledger.bestStreak}', style: numStyle(context)),
@@ -496,6 +540,7 @@ class _SessionsPanel extends StatelessWidget {
     final c = controller;
     final scheme = Theme.of(context).colorScheme;
     final list = c.sessionsOn(day);
+    final narrow = MediaQuery.sizeOf(context).width < 640;
     return Panel(
       title: "Today's sessions",
       trailing: TextButton.icon(
@@ -514,14 +559,14 @@ class _SessionsPanel extends StatelessWidget {
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 120,
+                          width: narrow ? 104 : 120,
                           child: Text(
                             '${hhmm(s.start)} - ${s.end == null ? 'now' : hhmm(s.end!)}',
                             style: numStyle(context, size: 13),
                           ),
                         ),
                         SizedBox(
-                          width: 70,
+                          width: narrow ? 58 : 70,
                           child: Text(
                             hm(
                               (s.end ?? c.clock())
@@ -545,7 +590,11 @@ class _SessionsPanel extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (s.manual) _tag(context, 'manual, not counted'),
+                        if (s.manual)
+                          _tag(
+                            context,
+                            narrow ? 'manual' : 'manual, not counted',
+                          ),
                         if (s.idleKept) _tag(context, 'idle kept'),
                         if (s.manual)
                           IconButton(

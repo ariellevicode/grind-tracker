@@ -46,3 +46,27 @@ the following. Items marked **[ask]** change results and are open questions.
     `exportedAt`, `summary`). Any other unknown field is still an error.
 19. Import: a delete for an id that doesn't exist is shown and skipped; a
     milestone can only be deleted once it has no tasks.
+
+## Phase 3 choices (sync, sign-in, phone app)
+
+20. Sign-in is email and password. The spec allows email or Google; Google
+    sign-in on a Windows app needs extra setup, so it is left out for now.
+21. First sign-in: data already on the laptop moves up into an empty account.
+    If the account already has data, the account wins and the old local file
+    is kept next to it as `grind_data.json.before-sync-<time>`. Data that was
+    synced with one account is never moved into another.
+22. Moving the timer ends the other device's part at the moment you move it.
+    Any device can pause or stop the timer; a paused timer belongs to
+    whichever device resumes it.
+23. If two devices start the timer at the same moment while both are offline,
+    the one that syncs last wins, and the other's unfinished part is lost.
+24. The "Were you working?" prompt stays on the laptop. Kept idle time is
+    saved even if the phone stopped the timer in the meantime.
+25. The phone's ongoing notification and the "Still working?" check after
+    3 hours come in phase 4 with the other notifications. Until then the
+    timer still keeps counting when the app is closed, because it is stored
+    as a start time.
+26. Finished days are also written to `days/{date}` as a cache, as in spec
+    section 10. Nothing reads them back; the app always rebuilds from the raw
+    data.
+

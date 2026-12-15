@@ -19,7 +19,7 @@ class SettingsScreen extends StatelessWidget {
     Future<void> change(RuleSettings to) => c.changeRules(to);
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 640 ? 10 : 16),
       children: [
         Panel(
           title: 'Day and goal',
@@ -160,12 +160,39 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Panel(
-          title: 'About this data',
-          child: Text(
-            'Saved on this computer only. First day: ${c.data.firstDay}.',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+          title: c.account == null ? 'About this data' : 'Account',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                c.account == null
+                    ? 'Saved on this device only. First day: ${c.data.firstDay}.'
+                    : 'Signed in as ${c.account!.email}. Synced between your '
+                          'devices, and kept on this one for offline use. '
+                          'First day: ${c.data.firstDay}.',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (c.account != null) ...[
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  key: const Key('sign-out'),
+                  onPressed: () async {
+                    if (await confirm(
+                      context,
+                      'Sign out?',
+                      'Your data stays in your account. Sign in again to '
+                          'carry on.',
+                      yes: 'Sign out',
+                    )) {
+                      await c.account!.signOut();
+                    }
+                  },
+                  child: const Text('Sign out'),
+                ),
+              ],
+            ],
           ),
         ),
       ],

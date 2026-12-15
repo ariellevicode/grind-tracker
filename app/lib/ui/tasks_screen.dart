@@ -26,9 +26,14 @@ class _TasksScreenState extends State<TasksScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Row(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SegmentedButton<TaskStatus>(
+                showSelectedIcon: false,
                 multiSelectionEnabled: true,
                 emptySelectionAllowed: false,
                 segments: const [
@@ -43,19 +48,23 @@ class _TasksScreenState extends State<TasksScreen> {
                     ..addAll(s),
                 ),
               ),
-              const Spacer(),
-              OutlinedButton.icon(
-                key: const Key('add-milestone'),
-                onPressed: () => _editMilestone(context, c, null),
-                icon: const Icon(Icons.add),
-                label: const Text('Milestone'),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                key: const Key('add-task'),
-                onPressed: () => _newTask(context, c),
-                icon: const Icon(Icons.add),
-                label: const Text('Task'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OutlinedButton.icon(
+                    key: const Key('add-milestone'),
+                    onPressed: () => _editMilestone(context, c, null),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Milestone'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    key: const Key('add-task'),
+                    onPressed: () => _newTask(context, c),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Task'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -281,6 +290,17 @@ class _TaskRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final spent = c.minutesOnTask(t.id) / 60;
     final isNext = c.nextUp?.id == t.id;
+    final narrow = MediaQuery.sizeOf(context).width < 640;
+    final dates = [
+      if (t.plannedDate != null) dayLabel(t.plannedDate!),
+      if (t.status == TaskStatus.done && t.doneAt != null)
+        'done ${Day(t.doneAt!.year, t.doneAt!.month, t.doneAt!.day)}',
+    ];
+    final dateStyle = numStyle(
+      context,
+      size: 12,
+      color: scheme.onSurfaceVariant,
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Material(
@@ -338,37 +358,22 @@ class _TaskRow extends StatelessWidget {
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
+                      // On a phone the dates go under the title.
+                      if (narrow && dates.isNotEmpty)
+                        Text(dates.join('  '), style: dateStyle),
                     ],
                   ),
                 ),
               ),
             ),
-            if (t.plannedDate != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Text(
-                  dayLabel(t.plannedDate!),
-                  style: numStyle(
-                    context,
-                    size: 12,
-                    color: scheme.onSurfaceVariant,
-                  ),
+            if (!narrow)
+              for (final d in dates)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Text(d, style: dateStyle),
                 ),
-              ),
-            if (t.status == TaskStatus.done && t.doneAt != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Text(
-                  'done ${Day(t.doneAt!.year, t.doneAt!.month, t.doneAt!.day)}',
-                  style: numStyle(
-                    context,
-                    size: 12,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
             SizedBox(
-              width: 90,
+              width: narrow ? 76 : 90,
               child: Text(
                 '${hours(spent)}${t.estimateHours != null ? ' / ${hours(t.estimateHours!)}' : ''} h',
                 textAlign: TextAlign.right,
